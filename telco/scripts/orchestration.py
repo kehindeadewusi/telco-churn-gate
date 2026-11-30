@@ -1,9 +1,12 @@
 # %%
 from telco.core.orchestration import merge, read_file
+from telco.core.paths import get_data_paths
 from telco.core.utils import print_centered_header
 
+paths = get_data_paths()
+
 # %%
-demographics = read_file("data/Telco_customer_churn_demographics.xlsx")
+demographics = read_file(paths["demographics"])
 demographics.head()
 demographics.info()
 demographics.describe()
@@ -13,7 +16,7 @@ print(f"shape: {demographics.shape}")
 print(f"unique customer ids: {demographics['Customer ID'].nunique()}")
 
 # %%
-locations = read_file("data/Telco_customer_churn_location.xlsx")
+locations = read_file(paths["locations"])
 locations.head()
 locations.info()
 locations.describe()
@@ -23,7 +26,7 @@ print(f"shape: {locations.shape}")
 print(f"unique customer ids: {locations['Customer ID'].nunique()}")
 
 # %%
-population = read_file("data/Telco_customer_churn_population.xlsx")
+population = read_file(paths["population"])
 population.head()
 population.info()
 population.describe()
@@ -33,7 +36,7 @@ print(f"shape: {population.shape}")
 print(f"unique zip codes: {population['Zip Code'].nunique()}")
 
 # %%
-services = read_file("data/Telco_customer_churn_services.xlsx")
+services = read_file(paths["services"], keep_default_na=False)
 services.head()
 services.info()
 services.describe()
@@ -43,7 +46,7 @@ print(f"shape: {services.shape}")
 print(f"unique customer ids: {services['Customer ID'].nunique()}")
 
 # %%
-status = read_file("data/Telco_customer_churn_status.xlsx")
+status = read_file(paths["status"])
 status.head()
 status.info()
 status.describe()
@@ -114,4 +117,5 @@ print(len(df))
 df.head(3)
 
 # %%
-df.to_excel("data/out/telco.xlsx", index=False)
+paths["merged_file"].parent.mkdir(parents=True, exist_ok=True)
+df.to_excel(paths["merged_file"], index=False)

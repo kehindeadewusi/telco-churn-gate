@@ -15,33 +15,32 @@
 # %% [markdown]
 # # Exploratory Data Analysis
 #
-# A quick data profile using `fg-data-profiling`, formerly `y-data-profiling`
+# A quick data profile using `fg-data-profiling`, formerly `y-data-profiling`.
 #
-# Note: We pass in the training split, not the entire split. This avoids leakage and taking decisions on the whole dataset.
-#
-# Note: This can be used directly by creating a dataframe and calling the explore function. See bottom cell.
-#
-# ## TODO/Quesiton:
-# 1. Do we want to do EDA other than just offloading to fg-data-profiling?
-#
+# Note: We profile **only the 80% training split** (using the exact same
+# stratified `split_data` helper as `telco/core/modeling.py`) to avoid test-set
+# leakage.
 
 # %%
+import matplotlib.pyplot as plt
 import pandas as pd
 from data_profiling import ProfileReport
 
+from telco.core.modeling import split_data
+from telco.core.paths import DEFAULT_MERGED_FILE, DEFAULT_OUT_DIR
 
-def explore(df: pd.DataFrame, output="data/out/report.html"):
-    profile = ProfileReport(df, title="Profiling Report")
+
+def explore(df: pd.DataFrame, output=DEFAULT_OUT_DIR / "report.html"):
+    profile = ProfileReport(df, title="Profiling Report (Training Split Only)")
     profile.to_file(output)
     profile.to_notebook_iframe()
 
 
 # %%
-
-import matplotlib.pyplot as plt
-
-df = pd.read_excel("data/out/telco.xlsx")
-explore(df=df)
+df = pd.read_excel(DEFAULT_MERGED_FILE, keep_default_na=False, na_values=[""])
+train_split, _ = split_data(df)
+print(f"Profiling training split only: {len(train_split)} of {len(df)} rows")
+explore(df=train_split)
 
 # %% [markdown]
 # ## Hypothesis Generation
@@ -52,12 +51,12 @@ explore(df=df)
 # 1. Outline the relationships between the features and targets
 
 # %%
-# cool = retained, warm = churned
+# cool = retained, warm = churned (plotted on training split only)
 churn_colors = {"No": "#2a78d6", "Yes": "#eb6834"}
 
 ax = None
 for label, color in churn_colors.items():
-    ax = df[df["Churn Label"] == label].plot(
+    ax = train_split[train_split["Churn Label"] == label].plot(
         kind="scatter",
         x="Longitude",
         y="Latitude",
@@ -68,7 +67,7 @@ for label, color in churn_colors.items():
         ax=ax,
     )
 
-ax.set_title("Churn by location")
+ax.set_title("Churn by location (training split)")
 ax.legend(
     handles=[
         plt.Line2D(

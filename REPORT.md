@@ -9,7 +9,9 @@
 |---|---|---|
 | Kehinde Adewusi | 20251105  | 20251105@novaims.unl.pt |
 | Pedro Fonseca | xxx  | xxx@novaims.unl.pt |
-| Nuno Pinto | yyy  | yyy@novaims.unl.pt |
+| Nuno Pinto | 20251906  | 20251906@novaims.unl.pt |
+| Alice Vieitas | yyy  | yyy@novaims.unl.pt |
+
 
 
 ## Business Objectives

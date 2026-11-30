@@ -1,36 +1,38 @@
 # Planned work
 
-## Next
-- [] Data Cleaning - Alice
+## Phase 1: Project Setup & Tooling
+- [x] add a pre-commit hook for Jupytext, to keep .py and .ipynb modules in sync (`.pre-commit-config.yaml`)
+- [x] add reformatting with black, isort — via ruff (`ruff` + `ruff-format` hooks, isort rules in `pyproject.toml`)
+- [x] configure notebooks and .py modules to different folders (`jupytext.toml`: `.ipynb` in `notebooks/`, `.py` mirrors and cell scripts in `telco/scripts/`)
 
-## Ongoing
-- grunt work: (done)
-    - [x] add a pre-commit hook for Jupytext, to keep .py and .ipynb modules in sync (`.pre-commit-config.yaml`)
-    - [x] add reformatting with black, isort — via ruff (`ruff` + `ruff-format` hooks, isort rules in `pyproject.toml`)
-    - [x] configure notebooks and .py modules to different folders (`jupytext.toml`: `.ipynb` in `notebooks/`, `.py` mirrors and cell scripts in `scripts/`; `sandbox.py` moved there)
-- first cut:
-    - [x] training data orchestration: join the data for telco
-    - [x] run fg-data-profiling for exploratory data analysis
-    - [x] scaffold a first classification model: good for getting the CICD going
-- report:
-    - [ ] start report (on Canva): [Alice]
-    - [ ] first report outline: [Open]
-    - [ ] contribute to report: [Everyone]
-- deployment
-    - [ ] CICD to Hugging Face: [Keni]
-- presentation
-    - [ ] add a gradio app
-- EDA deep-dive:
-    - [ ] EDA: [Pedro]
-    - [ ] Add Features we are dropping to cleaning Preprocessor
-- model v2:
-    - [ ] Data Preprocessing & Cleaning
-    - [ ] Feature Engineering & Selection
-    - [ ] Model Selection & Training
-    - [ ] Evaluation & Tuning: implement model hyperparameter tuning, cross fold, gridsearch...
-- tests
-    - [ ] add first set of tests
-    - [ ] include tests in CICD pipeline; a gate model passes before deployment
+## Phase 2: First Cut — End-to-End Baseline
+- [x] training data orchestration: join the data for telco
+- [x] run fg-data-profiling for exploratory data analysis
+- [x] scaffold a first classification model: good for getting the CICD going
+
+## Phase 3: EDA Deep-Dive & Data Cleaning
+- [x] Data Cleaning - Alice
+- [x] EDA: [Pedro]
+- [x] Add Features we are dropping to cleaning Preprocessor
+
+## Phase 4: Model v2
+- [x] Data Preprocessing & Cleaning (`telco/core/cleaning.py`, `telco/core/paths.py`, train-only `telco/scripts/eda.py`)
+- [x] Feature Engineering & Selection (`telco/core/features.py`: `TelcoFeatureEngineer` & permutation importance)
+- [x] Model Selection & Training (`telco/core/modeling.py`: 5-fold CV shortlist across 8 models incl. unrestricted Decision Tree overfitting check, error analysis)
+- [x] Evaluation & Tuning (`telco/core/modeling.py`: cross-fold `RandomizedSearchCV` / `GridSearchCV` optimizing PR-AUC, soft-voting ensemble, `TunedThresholdClassifierCV`, single held-out test evaluation)
+
+## Phase 5: Tests & CI Quality Gate
+- [ ] add first set of tests
+- [ ] include tests in CICD pipeline; a gate model passes before deployment
+
+## Phase 6: Deployment & Presentation
+- [ ] CICD to Hugging Face: [Keni] (verify workflow with `HF_TELCO_TOKEN` & Space sync)
+- [ ] add a gradio app (using `telco.core.cleaning.REQUIRED_FEATURES` & `validate_input`)
+
+## Phase 7: Report
+- [ ] start report (on Canva): [Alice]
+- [ ] first report outline: [Open]
+- [ ] contribute to report: [Everyone]
 
 
 # Project Outline

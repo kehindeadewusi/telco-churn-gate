@@ -4,7 +4,6 @@
 # This analysis identifies customer characteristics, service patterns and financial factors associated with churn. The findings support
 # preprocessing, model development and customer retention decisions.
 # %%
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,7 +11,9 @@ import pandas as pd
 import seaborn as sns
 from scipy import stats
 
-DATA_DIR = Path.cwd() / "data"
+from telco.core.paths import DEFAULT_DATA_DIR
+
+DATA_DIR = DEFAULT_DATA_DIR
 # Separate outputs allow side-by-side validation without overwriting the original.
 OUTPUT_DIR = DATA_DIR / "out" / "business_eda_refactored"
 FIGURES_DIR = OUTPUT_DIR / "figures"

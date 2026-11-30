@@ -1,22 +1,22 @@
 from pathlib import Path
 
 import click
+import pandas as pd
 
-from telco.core.modeling import train_model
+from telco.core.cleaning import TARGET
+from telco.core.modeling import shortlist_models, split_data, train_model
 from telco.core.orchestration import merge, read_file
-
-DATA_DIR = Path("./data")
-MERGED_FILE = DATA_DIR / "out" / "telco.xlsx"
-MODEL_FILE = DATA_DIR / "out" / "telco_pipeline.pkl"
+from telco.core.paths import DEFAULT_DATA_DIR, get_data_paths
 
 
-def orchestrate():
+def orchestrate(data_dir: Path | str | None = None):
     """Read the raw source files, merge them and write the merged dataset."""
-    demographics = read_file(DATA_DIR / "Telco_customer_churn_demographics.xlsx")
-    services = read_file(DATA_DIR / "Telco_customer_churn_services.xlsx")
-    status = read_file(DATA_DIR / "Telco_customer_churn_status.xlsx")
-    locations = read_file(DATA_DIR / "Telco_customer_churn_location.xlsx")
-    population = read_file(DATA_DIR / "Telco_customer_churn_population.xlsx")
+    paths = get_data_paths(data_dir)
+    demographics = read_file(paths["demographics"])
+    services = read_file(paths["services"], keep_default_na=False)
+    status = read_file(paths["status"])
+    locations = read_file(paths["locations"])
+    population = read_file(paths["population"])
 
     df = merge(
         demographics=demographics,
@@ -26,45 +26,106 @@ def orchestrate():
         population=population,
     )
     click.echo(df.head(3))
-    MERGED_FILE.parent.mkdir(parents=True, exist_ok=True)
-    df.to_excel(MERGED_FILE, index=False)
-    click.echo(f"Wrote {MERGED_FILE}")
+    paths["merged_file"].parent.mkdir(parents=True, exist_ok=True)
+    df.to_excel(paths["merged_file"], index=False)
+    click.echo(f"Wrote {paths['merged_file']}")
 
 
-def model():
-    """Make a model from the file generated in the orchestration layer."""
-    if not MERGED_FILE.exists():
+def shortlist(data_dir: Path | str | None = None):
+    """Benchmark candidate models via 5-fold Stratified CV on the training split."""
+    paths = get_data_paths(data_dir)
+    if not paths["merged_file"].exists():
         raise click.ClickException(
-            f"{MERGED_FILE} not found. Run `telco orchestrate` first."
+            f"{paths['merged_file']} not found. Run `telco orchestrate` first."
         )
-    train_model(input_path=MERGED_FILE, output_path=MODEL_FILE)
-    click.echo(f"Wrote {MODEL_FILE}")
+    df = pd.read_excel(paths["merged_file"], keep_default_na=False, na_values=[""])
+    train_split, _ = split_data(df)
+    X_train = train_split.drop(columns=[TARGET])
+    y_train = train_split[TARGET]
+    results = shortlist_models(X_train, y_train)
+    click.echo(results.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
 
 
-def run_all():
+def model(data_dir: Path | str | None = None, tune: bool = True):
+    """Train Model v2 from the merged dataset and report held-out test metrics."""
+    paths = get_data_paths(data_dir)
+    if not paths["merged_file"].exists():
+        raise click.ClickException(
+            f"{paths['merged_file']} not found. Run `telco orchestrate` first."
+        )
+    _, _, metrics = train_model(
+        input_path=paths["merged_file"],
+        output_path=paths["model_file"],
+        tune=tune,
+    )
+    click.echo(f"Wrote {paths['model_file']}")
+    click.echo(
+        f"Selected: {metrics['selected_model']} "
+        f"(threshold={metrics['decision_threshold']:.3f})"
+    )
+    click.echo(
+        f"Test Metrics -> PR-AUC: {metrics['pr_auc']:.4f} | "
+        f"ROC-AUC: {metrics['roc_auc']:.4f} | "
+        f"Recall: {metrics['recall']:.4f} | "
+        f"Precision: {metrics['precision']:.4f} | "
+        f"F1: {metrics['f1']:.4f}"
+    )
+
+
+def run_all(data_dir: Path | str | None = None, tune: bool = True):
     """Run the full pipeline in order: orchestrate, then model."""
-    orchestrate()
-    model()
+    orchestrate(data_dir=data_dir)
+    model(data_dir=data_dir, tune=tune)
 
 
 @click.group(help="Telco churn pipeline.")
-def main():
-    pass
+@click.option(
+    "--data-dir",
+    type=click.Path(path_type=Path),
+    default=DEFAULT_DATA_DIR,
+    show_default=True,
+    help="Path to the directory containing the raw Telco Excel files.",
+)
+@click.pass_context
+def main(ctx: click.Context, data_dir: Path):
+    ctx.ensure_object(dict)
+    ctx.obj["data_dir"] = data_dir
 
 
 @main.command("orchestrate", help=orchestrate.__doc__)
-def orchestrate_cmd():
-    orchestrate()
+@click.pass_context
+def orchestrate_cmd(ctx: click.Context):
+    orchestrate(data_dir=ctx.obj["data_dir"])
+
+
+@main.command("shortlist", help=shortlist.__doc__)
+@click.pass_context
+def shortlist_cmd(ctx: click.Context):
+    shortlist(data_dir=ctx.obj["data_dir"])
 
 
 @main.command("model", help=model.__doc__)
-def model_cmd():
-    model()
+@click.option(
+    "--no-tune",
+    is_flag=True,
+    default=False,
+    help="Skip hyperparameter tuning & ensembling for a fast baseline run.",
+)
+@click.pass_context
+def model_cmd(ctx: click.Context, no_tune: bool):
+    model(data_dir=ctx.obj["data_dir"], tune=not no_tune)
 
 
 @main.command("run_all", help=run_all.__doc__)
-def run_all_cmd():
-    run_all()
+@click.option(
+    "--no-tune",
+    is_flag=True,
+    default=False,
+    help="Skip hyperparameter tuning & ensembling for a fast baseline run.",
+)
+@click.pass_context
+def run_all_cmd(ctx: click.Context, no_tune: bool):
+    run_all(data_dir=ctx.obj["data_dir"], tune=not no_tune)
 
 
 if __name__ == "__main__":

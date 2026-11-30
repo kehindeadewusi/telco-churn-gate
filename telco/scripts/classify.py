@@ -15,53 +15,73 @@
 # %% [markdown]
 # # Classify
 #
-# A notebook to test the Telco model i.e. use the model to classify based on user input.
+# A notebook/script to test the saved Telco Model v2 pipeline on a realistic
+# single-customer input row.
 #
-# ```Note:``` Gradio will do something similar to this, using this model when hosted on Hugging Face. We could also put this on a web server using something like FastAPI.
+# ```Note:``` Gradio (or FastAPI) will validate inputs against
+# `telco.core.cleaning.validate_input` using the same full feature schema.
 #
 # ## Steps:
-# 1. run orchestration.ipynb
-# 1. run modeling.ipynb
-# 1. this notebook to test the model.
+# 1. `uv run telco orchestrate`
+# 2. `uv run telco model`
+# 3. `uv run python telco/scripts/classify.py`
 
 # %%
 import joblib
 import pandas as pd
 
-# %%
-model_pipeline = joblib.load("data/out/telco_pipeline.pkl")
+from telco.core.cleaning import validate_input
+from telco.core.modeling import POS_LABEL
+from telco.core.paths import DEFAULT_MODEL_FILE
 
 # %%
-input_df = pd.DataFrame(
-    [
-        {
-            "Total Revenue": 100000,
-            "Monthly Charge": 30000,
-            "Total Extra Data Charges": 3200000,
-            "Latitude": 34.988922,
-            "Longitude": 102.332332,
-            "Number of Dependents": 3,
-            "Age": 60,
-            "Avg Monthly GB Download": 200000,
-            "Total Refunds": 34400,
-            "Avg Monthly Long Distance Charges": 2345,
-            "Gender": "Male",
-            "Internet Type": "Fiber Optic",
-            "Total Long Distance Charges": 234.45,
-            "Payment Method": "Credit Card",
-            "Number of Referrals": 2,
-            "Contract": "Month-to-Month",
-            "Population": 63288,
-            "Offer": "Offer E",
-            "Tenure in Months": 27,
-            "Total Charges": 635,
-            "Zip Code": 90063,
-        }
-    ]
-)
+model_pipeline = joblib.load(DEFAULT_MODEL_FILE)
+
+# %%
+# Realistic California telco customer row containing all REQUIRED_FEATURES
+sample_customer = {
+    "Age": 45,
+    "Number of Dependents": 1,
+    "Number of Referrals": 0,
+    "Tenure in Months": 4,
+    "Avg Monthly Long Distance Charges": 18.50,
+    "Avg Monthly GB Download": 28,
+    "Monthly Charge": 89.95,
+    "Total Charges": 359.80,
+    "Total Refunds": 0.0,
+    "Total Extra Data Charges": 0,
+    "Total Long Distance Charges": 74.00,
+    "Total Revenue": 433.80,
+    "Latitude": 32.7157,
+    "Longitude": -117.1611,
+    "Population": 42500,
+    "Gender": "Female",
+    "Offer": "None",
+    "Internet Type": "Fiber Optic",
+    "Payment Method": "Bank Withdrawal",
+    "Contract": "Month-to-Month",
+    "Married": "No",
+    "Phone Service": "Yes",
+    "Multiple Lines": "No",
+    "Internet Service": "Yes",
+    "Online Security": "No",
+    "Online Backup": "No",
+    "Device Protection Plan": "No",
+    "Premium Tech Support": "No",
+    "Streaming TV": "Yes",
+    "Streaming Movies": "Yes",
+    "Streaming Music": "No",
+    "Unlimited Data": "Yes",
+    "Paperless Billing": "Yes",
+}
+
+input_df = pd.DataFrame([sample_customer])
+validate_input(input_df)
+
 predictions = model_pipeline.predict(input_df)
 print(f"Classified Label: {predictions[0]}")
 
 # %%
 probabilities = model_pipeline.predict_proba(input_df)
-print(f"Probability of Class 1: {probabilities[0][1] * 100}%")
+pos_idx = list(model_pipeline.classes_).index(POS_LABEL)
+print(f"Probability of Churn ({POS_LABEL}): {probabilities[0][pos_idx] * 100:.2f}%")
