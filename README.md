@@ -1,24 +1,5 @@
 # Telco Churn Gate
 
-## Project activity
-
-![Commits last 30 days](https://img.shields.io/github/commit-activity/m/kehindeadewusi/telco-churn-gate)
-![Last commit](https://img.shields.io/github/last-commit/kehindeadewusi/telco-churn-gate)
-![Open PRs](https://img.shields.io/github/issues-pr/kehindeadewusi/telco-churn-gate)
-![Closed PRs](https://img.shields.io/github/issues-pr-closed/kehindeadewusi/telco-churn-gate)
-![Contributors](https://img.shields.io/github/contributors/kehindeadewusi/telco-churn-gate)
-
-### Top contributors
-
-[![Contributors](https://contrib.rocks/image?repo=kehindeadewusi/telco-churn-gate)](https://github.com/kehindeadewusi/telco-churn-gate/graphs/contributors)
-
-Live details: [commits & pushes](https://github.com/kehindeadewusi/telco-churn-gate/commits) -
-[pull requests](https://github.com/kehindeadewusi/telco-churn-gate/pulls) -
-[pulse (last 30 days)](https://github.com/kehindeadewusi/telco-churn-gate/pulse/monthly) -
-[contributor graph](https://github.com/kehindeadewusi/telco-churn-gate/graphs/contributors)
-
-CHURN = customers leaving (closing their subscription)
-
 ## Setup (once)
 
 ```bash
