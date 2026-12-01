@@ -13,7 +13,7 @@
 # ---
 
 # %% [markdown]
-# # Model v2: Training, Shortlisting, Tuning & Evaluation
+# # Model: Training, Shortlisting, Tuning & Evaluation
 #
 # Follows the exact structure in `TODO.md`:
 # 1. Data Preprocessing & Cleaning
@@ -126,6 +126,6 @@ print(importance_df.head(15).to_string(index=False))
 
 # %%
 model_pipeline, held_out_test, metrics = train_model(tune=True)
-print("\nFinal Model v2 Test Metrics:")
+print("\nFinal Model Test Metrics:")
 for key, value in metrics.items():
     print(f"  {key}: {value}")

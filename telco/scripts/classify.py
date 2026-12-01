@@ -15,7 +15,7 @@
 # %% [markdown]
 # # Classify
 #
-# A notebook/script to test the saved Telco Model v2 pipeline on a realistic
+# A notebook/script to test the saved Telco churn model pipeline on a realistic
 # single-customer input row.
 #
 # ```Note:``` Gradio (or FastAPI) will validate inputs against

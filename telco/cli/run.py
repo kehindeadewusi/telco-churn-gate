@@ -47,7 +47,7 @@ def shortlist(data_dir: Path | str | None = None):
 
 
 def model(data_dir: Path | str | None = None, tune: bool = True):
-    """Train Model v2 from the merged dataset and report held-out test metrics."""
+    """Train the churn model from the merged dataset and report held-out test metrics."""
     paths = get_data_paths(data_dir)
     if not paths["merged_file"].exists():
         raise click.ClickException(

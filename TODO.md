@@ -15,11 +15,12 @@
 - [x] EDA: [Pedro]
 - [x] Add Features we are dropping to cleaning Preprocessor
 
-## Phase 4: Model v2
+## Phase 4: Model
 - [x] Data Preprocessing & Cleaning (`telco/core/cleaning.py`, `telco/core/paths.py`, train-only `telco/scripts/eda.py`)
 - [x] Feature Engineering & Selection (`telco/core/features.py`: `TelcoFeatureEngineer` & permutation importance)
 - [x] Model Selection & Training (`telco/core/modeling.py`: 5-fold CV shortlist across 8 models incl. unrestricted Decision Tree overfitting check, error analysis)
 - [x] Evaluation & Tuning (`telco/core/modeling.py`: cross-fold `RandomizedSearchCV` / `GridSearchCV` optimizing PR-AUC, soft-voting ensemble, `TunedThresholdClassifierCV`, single held-out test evaluation)
+- [x] High-Risk Customer Clustering & Retention Personas (`telco/scripts/churn_clustering.py`: 3 actionable personas on high-risk customers flagged by the model, exported to `data/out/high_risk_clusters.csv`)
 
 ## Phase 5: Tests & CI Quality Gate
 - [ ] add first set of tests

@@ -115,7 +115,7 @@ def validate_input(df: pd.DataFrame) -> None:
 def build_preprocessor(
     engineered_numericals: Sequence[str] | None = None,
 ) -> ColumnTransformer:
-    """Build an unfitted ``ColumnTransformer`` for Model v2 preprocessing.
+    """Build an unfitted ``ColumnTransformer`` for model preprocessing.
 
     Parameters
     ----------

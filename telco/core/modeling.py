@@ -403,7 +403,7 @@ def train_model(
     use_feature_engineering: bool = True,
     save_metrics: bool = True,
 ) -> tuple[object, pd.DataFrame, dict]:
-    """Run the Model v2 workflow, save the fitted pipeline, and return metrics.
+    """Run the modeling workflow, save the fitted pipeline, and return metrics.
 
     When ``tune=True`` (default), shortlists candidate models via 5-fold CV,
     tunes the top ``top_k`` models via ``RandomizedSearchCV``, compares a soft
