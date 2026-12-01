@@ -7,6 +7,7 @@ from telco.core.cleaning import TARGET
 from telco.core.modeling import shortlist_models, split_data, train_model
 from telco.core.orchestration import merge, read_file
 from telco.core.paths import DEFAULT_DATA_DIR, get_data_paths
+from telco.core.publish import push
 
 
 def orchestrate(data_dir: Path | str | None = None):
@@ -72,6 +73,20 @@ def model(data_dir: Path | str | None = None, tune: bool = True):
     )
 
 
+def publish(data_dir: Path | str | None = None, repo_id: str | None = None, private: bool = False, token: str = None):
+    """Run orchestrate, train a model, then publish it to the Hugging Face Hub."""
+    pipeline, test_split = model(data_dir=data_dir, tune=True)
+    click.echo("Publishing model...")
+    push(
+        model=pipeline,
+        repo_id=repo_id,
+        test_split=test_split,
+        private=private,
+        token=token,
+    )
+    click.echo("Done.")
+
+
 def run_all(data_dir: Path | str | None = None, tune: bool = True):
     """Run the full pipeline in order: orchestrate, then model."""
     orchestrate(data_dir=data_dir)
@@ -114,6 +129,15 @@ def shortlist_cmd(ctx: click.Context):
 @click.pass_context
 def model_cmd(ctx: click.Context, no_tune: bool):
     model(data_dir=ctx.obj["data_dir"], tune=not no_tune)
+
+
+@main.command("publish", help=publish.__doc__)
+@click.option('--private', is_flag=True, help='Indicates a private HF repo.')
+@click.option('--repo-id', required=True, help='Repo id e.g. edsb26_g3/telco.')
+@click.option('--token', help='Hugging Face token (prefer the HF_TOKEN env variable; flags end up in shell history).')
+@click.pass_context
+def publish_cmd(ctx: click.Context, private: bool, repo_id: str, token: str = None):
+    publish(data_dir=ctx.obj["data_dir"],repo_id=repo_id, private=private, token=token)
 
 
 @main.command("run_all", help=run_all.__doc__)

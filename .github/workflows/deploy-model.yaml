@@ -1,116 +1,117 @@
 name: Sync Model and Space to Hugging Face
 
 on:
-    push:
-        branches:
-            - main
+  push:
+    branches:
+      - main
 
-    # Validate changes before merging into main.
-    pull_request:
-        branches:
-            - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
-    deploy-to-hf:
-        runs-on: ubuntu-latest
+  deploy-to-hf:
+    runs-on: ubuntu-latest
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
-              with:
-                  lfs: true # Ensures Git LFS files like the 11MB .pkl are pulled properly
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true # Ensures Git LFS files like the 11MB .pkl are pulled properly
 
-            - name: Set up Python
-              uses: actions/setup-python@v5
-              with:
-                  python-version: "3.11"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-            - name: Install uv
-              uses: astral-sh/setup-uv@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
 
-            # Install locked dependencies for reproducibility.
-            - name: Install project dependencies
-              run: uv sync --locked --python 3.11
+      # Install locked dependencies for reproducibility.
+      - name: Install project dependencies
+        run: uv sync --locked --python 3.11
 
-            # Prepare and validate the dataset before model training.
-            - name: Data orchestration
-              run: uv run --no-sync telco orchestrate
+      # Prepare and validate the dataset before model training.
+      - name: Data orchestration
+        run: uv run --no-sync telco orchestrate
 
-            - name: Validate data and preprocessing
-              run: |
-                  uv run --no-sync pytest tests/test_cleaning.py tests/test_data.py tests/test_preprocessing.py -v
+      - name: Validate data and preprocessing
+        run: |
+          uv run --no-sync pytest tests/test_cleaning.py tests/test_data.py tests/test_preprocessing.py -v
 
-            # Remove previous artifacts and train the operational model.
-            - name: Build telco_pipeline.pkl
-              run: |
-                  rm -f data/out/telco_pipeline.pkl data/out/model_metrics.json
-                  uv run --no-sync telco model
+      # Remove previous artifacts and train the operational model.
+      - name: Build telco_pipeline.pkl
+        run: |
+          rm -f data/out/telco_pipeline.pkl data/out/model_metrics.json
+          uv run --no-sync telco model
 
-            # Record artifact fingerprints to ensure release integrity.
-            - name: Record artifact fingerprints
-              run: |
-                  sha256sum data/out/telco.xlsx data/out/telco_pipeline.pkl data/out/model_metrics.json > data/out/release.sha256
+      # Record artifact fingerprints to ensure release integrity.
+      - name: Record artifact fingerprints
+        run: |
+          sha256sum data/out/telco.xlsx data/out/telco_pipeline.pkl data/out/model_metrics.json > data/out/release.sha256
 
-            # Validate model inference and quality gate behavior.
-            - name: Validate model and quality gate
-              run: |
-                  uv run --no-sync pytest tests/test_model.py tests/test_quality_gate.py -v
+      # Validate model inference and quality gate behavior.
+      - name: Validate model and quality gate
+        run: |
+          uv run --no-sync pytest tests/test_model.py tests/test_quality_gate.py -v
 
-            # Block deployment if statistical acceptance criteria are not met.
-            - name: Run statistical quality gate
-              run: uv run --no-sync python -m tests.check_quality
+      # Block deployment if statistical acceptance criteria are not met.
+      - name: Run statistical quality gate
+        run: uv run --no-sync python -m tests.check_quality
 
-            # Compare business performance at equal campaign capacity
-            # and verify consistency between the model and saved metrics.
-            - name: Evaluate business performance
-              run: uv run --no-sync python -m tests.business_quality
+      # Compare business performance at equal campaign capacity
+      # and verify consistency between the model and saved metrics.
+      - name: Evaluate business performance
+        run: uv run --no-sync python -m tests.business_quality
 
-            # Preserve available evaluation reports, including failed runs.
-            - name: Save quality reports
-              if: always()
-              uses: actions/upload-artifact@v4
-              with:
-                  name: model-quality-reports
-                  path: |
-                      data/out/model_metrics.json
-                      data/out/quality_report.md
-                      data/out/business_quality.csv
-                      data/out/release.sha256
+      # Preserve available evaluation reports, including failed runs.
+      - name: Save quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-quality-reports
+          path: |
+            data/out/model_metrics.json
+            data/out/quality_report.md
+            data/out/business_quality.csv
+            data/out/release.sha256
 
-            # Deploy only after successful validation on main.
-            - name: Install huggingface_hub
-              if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-              run: pip install --upgrade huggingface_hub
+      # Deploy only after successful validation on main.
+      - name: Install huggingface_hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: pip install --upgrade huggingface_hub
 
-            - name: Upload .pkl to Hugging Face Model Repo
-              if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-              env:
-                  HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
-              run: |
-                  sha256sum --check data/out/release.sha256
+      - name: Upload .pkl to Hugging Face Model Repo
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
+        run: |
+          sha256sum --check data/out/release.sha256
 
-                  python -c "
-                  from huggingface_hub import HfApi
-                  api = HfApi()
-                  api.upload_file(
-                      path_or_fileobj='data/out/telco_pipeline.pkl',
-                      path_in_repo='model.pkl',
-                      repo_id='kehindeadewusi/telco-churn',
-                      repo_type='model',
-                  )
-                  "
+          run: uv run telco publish --repo-id kehindeadewusi/telco-churn
 
-            # - name: Sync Gradio App to Hugging Face Space
-            #   env:
-            #       HF_TOKEN: ${{ secrets.HF_TOKEN }}
-            #   run: |
-            #       python -c "
-            #       from huggingface_hub import HfApi
-            #       api = HfApi()
-            #       api.upload_folder(
-            #           folder_path='space',
-            #           repo_id='YOUR_USERNAME/my-gradio-app',
-            #           repo_type='space',
-            #           delete_patterns='*', # Removes deleted files in your Space to keep it clean
-            #       )
-            #       "
+          # python -c "
+          # from huggingface_hub import HfApi
+          # api = HfApi()
+          # api.upload_file(
+          #     path_or_fileobj='data/out/telco_pipeline.pkl',
+          #     path_in_repo='model.pkl',
+          #     repo_id='kehindeadewusi/telco-churn',
+          #     repo_type='model',
+          # )
+          # "
+
+      # - name: Sync Gradio App to Hugging Face Space
+      #   env:
+      #       HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      #   run: |
+      #       python -c "
+      #       from huggingface_hub import HfApi
+      #       api = HfApi()
+      #       api.upload_folder(
+      #           folder_path='space',
+      #           repo_id='YOUR_USERNAME/my-gradio-app',
+      #           repo_type='space',
+      #           delete_patterns='*', # Removes deleted files in your Space to keep it clean
+      #       )
+      #       "
