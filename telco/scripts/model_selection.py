@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.19.6
+#       jupytext_version: 1.19.7
 #   kernelspec:
 #     display_name: edsb26-g3 (3.13.7)
 #     language: python
@@ -341,6 +341,166 @@ for threshold in [0.5, 0.4, 0.3]:
         f"{best}, threshold {threshold}:",
         f"precision {precision:.2f}, recall {recall:.2f}, flagged {flagged.mean():.1%}",
     )
+
+# %% [markdown]
+# **2.11 Campaign capacity, temporal sensitivity and financial exposure**
+# Compare the same candidates at different contact capacities on validation,
+# including a restricted feature set and observed monthly charge exposure.
+
+# %%
+import plotly.express as px
+from sklearn.base import clone
+
+CAPACITY_SCENARIOS = [0.05, 0.10, 0.20, 0.30]
+
+# Keep the original models intact and fit a restricted preprocessor on train only.
+excluded = {col for col in FEATURES if col.startswith("Total ")} | {
+    "Tenure in Months",
+    "Number of Referrals",
+    "Referred a Friend",
+    "Avg Monthly Long Distance Charges",
+    "Avg Monthly GB Download",
+}
+restricted_features = [col for col in FEATURES if col not in excluded]
+restricted_preprocessor = cleaning.build_preprocessor()
+restricted_preprocessor.set_params(
+    transformers=[
+        (name, transformer, [col for col in cols if col not in excluded])
+        for name, transformer, cols in restricted_preprocessor.transformers
+    ]
+)
+X_train_restricted = restricted_preprocessor.fit_transform(train[restricted_features])
+X_val_restricted = restricted_preprocessor.transform(val[restricted_features])
+
+candidates = {
+    name: model for name, model in fitted.items() if not name.startswith("Baseline")
+}
+restricted_models = {
+    name: clone(model).fit(X_train_restricted, y_train)
+    for name, model in candidates.items()
+}
+# Exposure is observed monthly charges of actual churners, not retention profit.
+campaign_val = val.assign(exposure=val["Monthly Charge"] * val["churn"])
+total_exposure = campaign_val["exposure"].sum()
+total_churn = y_val.sum()
+base_rate = y_val.mean()
+business_rule = campaign_val.assign(
+    contract_rank=campaign_val["Contract"].map(
+        {name: i for i, name in enumerate(cleaning.CONTRACT_ORDER)}
+    )
+).sort_values(["contract_rank", "Tenure in Months", "Customer ID"])
+
+campaign_rows = []
+ap_rows = []
+for track, models_in_track, X in [
+    ("Main", candidates, X_val),
+    ("Temporal Sensitivity", restricted_models, X_val_restricted),
+]:
+    rankings = {}
+    for name, model in models_in_track.items():
+        probabilities = model.predict_proba(X)[:, 1]
+        rankings[name] = campaign_val.assign(probability=probabilities).sort_values(
+            ["probability", "Customer ID"], ascending=[False, True]
+        )
+        ap_rows.append(
+            {
+                "Track": track,
+                "Model": name,
+                "Validation AP": metrics.average_precision_score(y_val, probabilities),
+            }
+        )
+    rankings["Business rule"] = business_rule
+
+    for share in CAPACITY_SCENARIOS:
+        k = max(1, int(len(campaign_val) * share))
+        rule_count = business_rule.head(k)["churn"].sum()
+        outcomes = {
+            name: (rank.head(k)["churn"].sum(), rank.head(k)["exposure"].sum())
+            for name, rank in rankings.items()
+        }
+        outcomes["Random selection"] = (
+            k * base_rate,
+            k / len(campaign_val) * total_exposure,
+        )
+        for name, (count, exposure) in outcomes.items():
+            campaign_rows.append(
+                {
+                    "Track": track,
+                    "Model": name,
+                    "Scenario": f"{share:.0%}",
+                    "Contacts": k,
+                    "Churners reached": count,
+                    "Precision@K": count / k,
+                    "Recall@K": count / total_churn,
+                    "Lift@K": count / (k * base_rate),
+                    "Gain vs rule": count - rule_count,
+                    "Monthly Revenue Exposure": exposure,
+                    "Revenue Capture": exposure / total_exposure,
+                }
+            )
+
+campaign_results = pd.DataFrame(campaign_rows).sort_values(
+    ["Track", "Contacts", "Precision@K"], ascending=[True, True, False]
+)
+temporal_ap = pd.DataFrame(ap_rows).pivot(
+    index="Model", columns="Track", values="Validation AP"
+)
+temporal_ap["AP change (pp)"] = 100 * (
+    temporal_ap["Temporal Sensitivity"] - temporal_ap["Main"]
+)
+temporal_ap = temporal_ap.sort_values("Main", ascending=False)
+
+print("\nTemporal sensitivity: validation average precision")
+print(temporal_ap.round(4).to_string())
+print("\nCampaign capacity and financial exposure")
+print(campaign_results.round(4).to_string(index=False))
+
+GENERATED.mkdir(parents=True, exist_ok=True)
+campaign_results.to_csv(REPORTS / "campaign-capacity.csv", index=False)
+temporal_ap.to_csv(REPORTS / "campaign-temporal-ap.csv")
+
+# Use the same model order and percentage scale for both feature tracks.
+model_order = temporal_ap.index.tolist() + ["Business rule", "Random selection"]
+for measure, message, filename in [
+    ("Precision@K", "Customer targeting efficiency", "campaign-capacity.html"),
+    (
+        "Revenue Capture",
+        "Observed monthly exposure captured",
+        "campaign-financial.html",
+    ),
+]:
+    fig = px.bar(
+        campaign_results,
+        x=measure,
+        y="Model",
+        color="Scenario",
+        facet_col="Track",
+        orientation="h",
+        barmode="group",
+        text_auto=".1%",
+        category_orders={
+            "Model": model_order,
+            "Scenario": [f"{share:.0%}" for share in CAPACITY_SCENARIOS],
+            "Track": ["Main", "Temporal Sensitivity"],
+        },
+        hover_data=[
+            "Contacts",
+            "Churners reached",
+            "Recall@K",
+            "Lift@K",
+            "Monthly Revenue Exposure",
+        ],
+        title=f"<b>{message}</b><br>Telco customers | Validation set | Q3 snapshot",
+        color_discrete_sequence=["#303030", "#606060", "#909090", "#b8b8b8"],
+        template="simple_white",
+    )
+    fig.update_xaxes(tickformat=".0%", range=[0, 1.20], showgrid=False)
+    fig.update_yaxes(autorange="reversed", title=None)
+    fig.for_each_annotation(lambda a: a.update(text=a.text.replace("Track=", "")))
+    fig.update_traces(textposition="outside", cliponaxis=False)
+    fig.update_layout(height=1000, legend_title="Campaign capacity")
+    fig.write_html(GENERATED / filename)
+    fig.show()
 
 # %% [markdown]
 # ----------------------------------------------------------------------
