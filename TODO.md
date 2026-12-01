@@ -23,8 +23,8 @@
 - [x] High-Risk Customer Clustering & Retention Personas (`telco/scripts/churn_clustering.py`: 3 actionable personas on high-risk customers flagged by the model, exported to `data/out/high_risk_clusters.csv`)
 
 ## Phase 5: Tests & CI Quality Gate
-- [ ] add first set of tests
-- [ ] include tests in CICD pipeline; a gate model passes before deployment
+- [x] add first set of tests
+- [x] include tests in CICD pipeline; a gate model passes before deployment
 
 ## Phase 6: Deployment & Presentation
 - [ ] CICD to Hugging Face: [Keni] (verify workflow with `HF_TELCO_TOKEN` & Space sync)
