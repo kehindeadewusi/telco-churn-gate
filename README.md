@@ -71,7 +71,7 @@ Will create the `telco/scripts/classify.py`
 
 ## Workflow
 
-The project is automated and may be run from a terminal, which means it can be run on a CICD platform, local or cloud environment. 
+The project is automated and may be run from a terminal, which means it can be run on a CICD platform, local or cloud environment.
 
 On a dev environment, you may `sync` to install the project, e.g.:
 
@@ -102,7 +102,63 @@ Commands:
 
 To run the full pipeline for example i.e. merge the files (orchestrate) and generate a model (model) at the same time:
 ```sh
-telco run_all 
+telco run_all
 ```
 
 > TODO: Pass in the path to the Telco files so that they are not hardcoded in the repo.
+
+## Quality Assurance and CI/CD
+
+The project implements automated testing and a model quality gate to ensure technical reliability, statistical performance and business relevance before deployment.
+
+### Automated tests
+
+| Component | Tests |
+|---|---:|
+| Input schema validation | 2 |
+| Data quality | 7 |
+| Preprocessing and feature engineering | 5 |
+| Model artifact validation | 4 |
+| Quality gate validation | 8 |
+| **Total** | **26** |
+
+Run all tests after generating the dataset and training the model:
+
+```bash
+uv run pytest tests/ -v
+```
+
+### Model acceptance criteria
+
+| Metric | Minimum requirement |
+|---|---:|
+| Average Precision | 0.80 |
+| Precision | 0.60 |
+| Recall | 0.65 |
+| Average Precision vs naive baseline | Above baseline |
+
+These are project-specific acceptance criteria rather than universal machine learning standards. The thresholds reflect the retention objective and historical churn distribution, subject to business validation.
+
+```bash
+uv run python -m tests.check_quality
+```
+
+### Business evaluation
+
+The operational model is compared against random selection and a business rule derived from the exploratory data analysis,
+using the same campaign capacity of 300 customers.
+
+```bash
+uv run python -m tests.business_quality
+```
+
+The current model identifies 258 churners, compared with 212 using the business rule, representing a 21.7% improvement
+at equal campaign capacity.
+
+These results measure targeting efficiency, not actual customer retention or campaign profitability.
+
+### Continuous Integration and Deployment
+
+GitHub Actions validates data, preprocessing, model inference, statistical performance and artifact integrity before deployment.
+
+Quality reports are preserved as workflow artifacts. Deployment to Hugging Face is restricted to successful runs on the main branch.
