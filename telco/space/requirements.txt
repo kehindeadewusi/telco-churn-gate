@@ -1,0 +1,5 @@
+gradio>=4.44.0
+huggingface-hub>=0.25.0
+skops>=0.10.0
+scikit-learn>=1.5.0
+numpy>=1.26.0
