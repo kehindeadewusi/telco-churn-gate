@@ -1,4 +1,4 @@
-"""Consolidate Model v2 experiment outputs without fitting or scoring models."""
+"""Consolidate the Model experiment outputs without fitting or scoring models."""
 
 import argparse
 import json
