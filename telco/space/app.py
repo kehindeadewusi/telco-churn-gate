@@ -12,6 +12,7 @@ from pathlib import Path
 import gradio as gr
 import pandas as pd
 from huggingface_hub import hf_hub_download
+import spaces
 
 from telco.core.cleaning import (
     BOOLEANS,
@@ -97,6 +98,7 @@ model = load_model(resolve_model_path())
 CLASSES = [str(c) for c in model.classes_]
 
 
+@spaces.GPU(duration=60)
 def predict(*feature_values) -> tuple[str, dict[str, float]]:
     """Predict churn for one customer, given values in ``REQUIRED_FEATURES`` order."""
     row = pd.DataFrame([feature_values], columns=REQUIRED_FEATURES)

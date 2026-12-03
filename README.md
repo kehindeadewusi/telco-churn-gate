@@ -95,9 +95,15 @@ Options:
   --help  Show this message and exit.
 
 Commands:
+  deploy       Deploy the Gradio app to a Hugging Face Space.
   model        Make a model from the file generated in the orchestration...
   orchestrate  Read the raw source files, merge them and write the merged...
   run_all      Run the full pipeline in order: orchestrate, then model.
+```
+
+To deploy the Gradio app to a Hugging Face Space (needs HF_TOKEN):
+```sh
+telco deploy --repo-id <space-id> --model-repo-id <model-repo-id>
 ```
 
 To run the full pipeline for example i.e. merge the files (orchestrate) and generate a model (model) at the same time:

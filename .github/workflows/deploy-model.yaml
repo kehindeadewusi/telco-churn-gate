@@ -88,17 +88,14 @@ jobs:
           export SOURCE_URL
           uv run --no-sync telco publish --repo-id kehindeadewusi/telco-churn
 
-      # - name: Sync Gradio App to Hugging Face Space
+      # Runs after publishing, so the Space starts against the new model.
+      # - name: Deploy Gradio app to Hugging Face Space
+      #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       #   env:
-      #       HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      #     HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
+      #     # Optional read token, stored in the Space; only for a private model repo.
+      #     SPACE_HF_TOKEN: ${{ secrets.HF_TELCO_READ_TOKEN }}
       #   run: |
-      #       python -c "
-      #       from huggingface_hub import HfApi
-      #       api = HfApi()
-      #       api.upload_folder(
-      #           folder_path='space',
-      #           repo_id='YOUR_USERNAME/my-gradio-app',
-      #           repo_type='space',
-      #           delete_patterns='*', # Removes deleted files in your Space to keep it clean
-      #       )
-      #       "
+      #     uv run --no-sync telco deploy \
+      #       --repo-id kehindeadewusi/telco-churn-space \
+      #       --model-repo-id kehindeadewusi/telco-churn
