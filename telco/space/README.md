@@ -1,3 +1,11 @@
+---
+title: Telco Churn Classifier
+sdk: gradio
+sdk_version: 6.32.0
+python_version: "3.11"
+app_file: app.py
+---
+
 The app serves the Telco churn model. `MODEL_SOURCE` selects where it comes from.
 
 | Variable | Default | Used when |
@@ -21,18 +29,14 @@ Run with a model from the Hugging Face Hub:
 MODEL_SOURCE=hf MODEL_REPO_ID=<owner>/<repo> uv run python telco/space/app.py
 ```
 
-On a Space, set `MODEL_SOURCE=hf` and `MODEL_REPO_ID` in the Space settings.
+## Deploy to a Space
 
-On GitHub Actions:
-
-```yaml
-      - name: Deploy Gradio App to Hugging Face Spaces
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: |
-          huggingface-cli upload \
-            your-username/rf-classifier-demo \
-            ./space \
-            --repo-type space \
-            --commit-message "CI: Deploy Gradio app for ${{ github.sha }}"
+```sh
+HF_TOKEN=<write-token> telco deploy --repo-id <owner>/<space> --model-repo-id <owner>/<model>
 ```
+
+This creates the Space if needed, uploads the app, and sets the `MODEL_SOURCE=hf`,
+`MODEL_REPO_ID` and `MODEL_REVISION` variables. For a private model repo, also set
+`SPACE_HF_TOKEN` to a read token; it is stored in the Space as the `HF_TOKEN` secret.
+
+GitHub Actions runs this after publishing the model on pushes to `main`.

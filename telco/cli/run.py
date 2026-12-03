@@ -9,6 +9,7 @@ from telco.core.modeling import shortlist_models, split_data, train_model
 from telco.core.orchestration import merge, read_file
 from telco.core.paths import DEFAULT_DATA_DIR, get_data_paths
 from telco.core.publish import push
+from telco.core.space import deploy_space
 
 
 def orchestrate(data_dir: Path | str | None = None):
@@ -99,6 +100,25 @@ def publish(
     click.echo("Done.")
 
 
+def deploy(
+    repo_id: str,
+    model_repo_id: str,
+    model_revision: str = "main",
+    private: bool = False,
+    token: str | None = None,
+):
+    """Deploy the Gradio app to a Hugging Face Space."""
+    click.echo("Deploying Space...")
+    deploy_space(
+        repo_id=repo_id,
+        model_repo_id=model_repo_id,
+        model_revision=model_revision,
+        private=private,
+        token=token,
+    )
+    click.echo("Done.")
+
+
 def run_all(data_dir: Path | str | None = None, tune: bool = True):
     """Run the full pipeline in order: orchestrate, then model."""
     orchestrate(data_dir=data_dir)
@@ -153,6 +173,16 @@ def model_cmd(ctx: click.Context, tune: bool):
 @click.pass_context
 def publish_cmd(ctx: click.Context, private: bool, repo_id: str, token: str | None = None):
     publish(data_dir=ctx.obj["data_dir"], repo_id=repo_id, private=private, token=token)
+
+
+@main.command("deploy", help=deploy.__doc__)
+@click.option('--private', is_flag=True, help='Create the Space as private (new Spaces only).')
+@click.option('--repo-id', required=True, help='Space id e.g. edsb26_g3/telco-space.')
+@click.option('--model-repo-id', required=True, help='Model repo the Space serves.')
+@click.option('--model-revision', default='main', show_default=True, help='Model branch, tag or commit.')
+@click.option('--token', help='Hugging Face token (prefer the HF_TOKEN env variable; flags end up in shell history).')
+def deploy_cmd(private: bool, repo_id: str, model_repo_id: str, model_revision: str, token: str | None = None):
+    deploy(repo_id=repo_id, model_repo_id=model_repo_id, model_revision=model_revision, private=private, token=token)
 
 
 @main.command("run_all", help=run_all.__doc__)
