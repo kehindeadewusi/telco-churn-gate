@@ -1,0 +1,4 @@
+gradio>=6.32.0
+# The telco package (and its scikit-learn, skops, pandas and huggingface-hub pins):
+# the app imports it, and the model uses its custom transformers.
+git+https://github.com/kehindeadewusi/telco-churn-gate.git

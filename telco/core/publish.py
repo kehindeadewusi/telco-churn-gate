@@ -12,7 +12,7 @@ from skops.card import Card
 
 from telco.core.modeling import CV_SPLITS, RANDOM_STATE, TARGET, load_model
 
-SOURCE_URL = "https://github.com/kehindeadewusi/telco-churn-gate"
+SOURCE_URL = os.getenv("SOURCE_URL")
 DESCRIPTION = "Telecoms churn prediction model."
 
 INTENDED_USES = (
