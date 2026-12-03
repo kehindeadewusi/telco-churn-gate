@@ -83,6 +83,9 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
         run: |
           sha256sum --check data/out/release.sha256
+          # The model card's install command points at the repo being deployed.
+          SOURCE_URL="$(git remote get-url origin)"
+          export SOURCE_URL
           uv run --no-sync telco publish --repo-id kehindeadewusi/telco-churn
 
       # - name: Sync Gradio App to Hugging Face Space

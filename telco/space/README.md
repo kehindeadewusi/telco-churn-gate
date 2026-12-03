@@ -1,15 +1,27 @@
-export MODEL_REPO_ID="your-username/your-model-repo"
-export MODEL_REVISION="main"
-# Only needed if your model repository is private:
-export HF_TOKEN="hf_your_read_token_here"
+The app serves the Telco churn model. `MODEL_SOURCE` selects where it comes from.
 
-run:
+| Variable | Default | Used when |
+|---|---|---|
+| `MODEL_SOURCE` | `local` | `local` or `hf` |
+| `MODEL_REPO_ID` | none (required) | `hf` |
+| `MODEL_REVISION` | `main` | `hf` |
+| `MODEL_FILENAME` | `model.skops` | `hf` |
+| `HF_TOKEN` | none | `hf`, private repos only |
+
+Run with the local model (after `telco orchestrate` and `telco model`), from the
+repository root:
+
 ```sh
-uv run app.py
+uv run python telco/space/app.py
 ```
+
+Run with a model from the Hugging Face Hub:
+
 ```sh
-python app.py
+MODEL_SOURCE=hf MODEL_REPO_ID=<owner>/<repo> uv run python telco/space/app.py
 ```
+
+On a Space, set `MODEL_SOURCE=hf` and `MODEL_REPO_ID` in the Space settings.
 
 On GitHub Actions:
 
