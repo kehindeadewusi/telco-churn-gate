@@ -27,15 +27,14 @@
 # 3. `uv run python telco/scripts/classify.py`
 
 # %%
-import joblib
 import pandas as pd
 
 from telco.core.cleaning import validate_input
-from telco.core.modeling import POS_LABEL
+from telco.core.modeling import POS_LABEL, load_model
 from telco.core.paths import DEFAULT_MODEL_FILE
 
 # %%
-model_pipeline = joblib.load(DEFAULT_MODEL_FILE)
+model_pipeline = load_model(DEFAULT_MODEL_FILE)
 
 # %%
 # Realistic California telco customer row containing all REQUIRED_FEATURES

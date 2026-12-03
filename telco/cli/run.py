@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import click
@@ -7,6 +8,7 @@ from telco.core.cleaning import TARGET
 from telco.core.modeling import shortlist_models, split_data, train_model
 from telco.core.orchestration import merge, read_file
 from telco.core.paths import DEFAULT_DATA_DIR, get_data_paths
+from telco.core.publish import push
 
 
 def orchestrate(data_dir: Path | str | None = None):
@@ -72,10 +74,43 @@ def model(data_dir: Path | str | None = None, tune: bool = True):
     )
 
 
+def publish(
+    data_dir: Path | str | None = None,
+    repo_id: str | None = None,
+    private: bool = False,
+    token: str | None = None,
+):
+    """Publish the previously trained model to the Hugging Face Hub."""
+    paths = get_data_paths(data_dir)
+    for key in ("model_file", "metrics_file"):
+        if not paths[key].exists():
+            raise click.ClickException(
+                f"{paths[key]} not found. Run `telco model` first."
+            )
+    metrics = json.loads(paths["metrics_file"].read_text(encoding="utf-8"))
+    click.echo("Publishing model...")
+    push(
+        repo_id=repo_id,
+        model_path=paths["model_file"],
+        metrics=metrics,
+        private=private,
+        token=token,
+    )
+    click.echo("Done.")
+
+
 def run_all(data_dir: Path | str | None = None, tune: bool = True):
     """Run the full pipeline in order: orchestrate, then model."""
     orchestrate(data_dir=data_dir)
     model(data_dir=data_dir, tune=tune)
+
+
+tune_option = click.option(
+    "--tune/--no-tune",
+    default=True,
+    show_default=True,
+    help="Tune and ensemble models; --no-tune runs a fast baseline.",
+)
 
 
 @click.group(help="Telco churn pipeline.")
@@ -105,27 +140,26 @@ def shortlist_cmd(ctx: click.Context):
 
 
 @main.command("model", help=model.__doc__)
-@click.option(
-    "--no-tune",
-    is_flag=True,
-    default=False,
-    help="Skip hyperparameter tuning & ensembling for a fast baseline run.",
-)
+@tune_option
 @click.pass_context
-def model_cmd(ctx: click.Context, no_tune: bool):
-    model(data_dir=ctx.obj["data_dir"], tune=not no_tune)
+def model_cmd(ctx: click.Context, tune: bool):
+    model(data_dir=ctx.obj["data_dir"], tune=tune)
+
+
+@main.command("publish", help=publish.__doc__)
+@click.option('--private', is_flag=True, help='Indicates a private HF repo.')
+@click.option('--repo-id', required=True, help='Repo id e.g. edsb26_g3/telco.')
+@click.option('--token', help='Hugging Face token (prefer the HF_TOKEN env variable; flags end up in shell history).')
+@click.pass_context
+def publish_cmd(ctx: click.Context, private: bool, repo_id: str, token: str | None = None):
+    publish(data_dir=ctx.obj["data_dir"], repo_id=repo_id, private=private, token=token)
 
 
 @main.command("run_all", help=run_all.__doc__)
-@click.option(
-    "--no-tune",
-    is_flag=True,
-    default=False,
-    help="Skip hyperparameter tuning & ensembling for a fast baseline run.",
-)
+@tune_option
 @click.pass_context
-def run_all_cmd(ctx: click.Context, no_tune: bool):
-    run_all(data_dir=ctx.obj["data_dir"], tune=not no_tune)
+def run_all_cmd(ctx: click.Context, tune: bool):
+    run_all(data_dir=ctx.obj["data_dir"], tune=tune)
 
 
 if __name__ == "__main__":

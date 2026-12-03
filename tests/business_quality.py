@@ -5,11 +5,10 @@
 import json
 import math
 
-import joblib
 import pandas as pd
 
 from telco.core.cleaning import CONTRACT_ORDER, TARGET
-from telco.core.modeling import POS_LABEL, evaluate_model, split_data
+from telco.core.modeling import POS_LABEL, evaluate_model, load_model, split_data
 from telco.core.paths import (
     DEFAULT_MERGED_FILE,
     DEFAULT_METRICS_FILE,
@@ -27,7 +26,7 @@ def main():
     )
 
     _, test = split_data(data)
-    model = joblib.load(DEFAULT_MODEL_FILE)
+    model = load_model(DEFAULT_MODEL_FILE)
 
     saved = json.loads(DEFAULT_METRICS_FILE.read_text(encoding="utf-8"))
 

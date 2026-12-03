@@ -16,9 +16,9 @@ Implements the Geron Appendix B Steps 5-6 workflow:
 import json
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
+import skops.io as sio
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import (
     GradientBoostingClassifier,
@@ -394,6 +394,14 @@ def evaluate_model(pipeline, test_split: pd.DataFrame) -> dict[str, float | list
     }
 
 
+def load_model(path: Path | str = DEFAULT_MODEL_FILE):
+    """Load a pipeline saved by ``train_model``.
+
+    Trusts every type in the file, so only use it on artifacts you built yourself.
+    """
+    return sio.load(path, trusted=sio.get_untrusted_types(file=path))
+
+
 def train_model(
     input_path: Path | str = DEFAULT_MERGED_FILE,
     output_path: Path | str = DEFAULT_MODEL_FILE,
@@ -478,7 +486,7 @@ def train_model(
 
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(final_model, output_path)
+    sio.dump(final_model, output_path)
 
     if save_metrics:
         metrics_path = output_path.with_name("model_metrics.json")
