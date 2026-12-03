@@ -89,13 +89,13 @@ jobs:
           uv run --no-sync telco publish --repo-id kehindeadewusi/telco-churn
 
       # Runs after publishing, so the Space starts against the new model.
-      - name: Deploy Gradio app to Hugging Face Space
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
-          # Optional read token, stored in the Space; only for a private model repo.
-          SPACE_HF_TOKEN: ${{ secrets.HF_TELCO_READ_TOKEN }}
-        run: |
-          uv run --no-sync telco deploy \
-            --repo-id kehindeadewusi/telco-churn-space \
-            --model-repo-id kehindeadewusi/telco-churn
+      # - name: Deploy Gradio app to Hugging Face Space
+      #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      #   env:
+      #     HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
+      #     # Optional read token, stored in the Space; only for a private model repo.
+      #     SPACE_HF_TOKEN: ${{ secrets.HF_TELCO_READ_TOKEN }}
+      #   run: |
+      #     uv run --no-sync telco deploy \
+      #       --repo-id kehindeadewusi/telco-churn-space \
+      #       --model-repo-id kehindeadewusi/telco-churn
