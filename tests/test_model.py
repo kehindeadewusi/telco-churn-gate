@@ -3,17 +3,17 @@
 # Validate that the serialized churn model can be loaded and produces valid, consistent predictions before deployment to Hugging Face.
 
 # %%
-import joblib
 import numpy as np
 import pytest
 
+from telco.core.modeling import load_model
 from telco.core.paths import DEFAULT_MODEL_FILE
 
 
 @pytest.fixture(scope="module")
 def model():
     assert DEFAULT_MODEL_FILE.is_file(), "Model artifact not found"
-    return joblib.load(DEFAULT_MODEL_FILE)
+    return load_model(DEFAULT_MODEL_FILE)
 
 
 def test_model_loading(model):

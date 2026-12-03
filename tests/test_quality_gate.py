@@ -66,7 +66,7 @@ def test_deployment_decision(valid_metrics, ap, expected_exit, tmp_path, monkeyp
     valid_metrics["pr_auc"] = ap
 
     metrics_file = tmp_path / "model_metrics.json"
-    model_file = tmp_path / "telco_pipeline.pkl"
+    model_file = tmp_path / "model.skops"
 
     metrics_file.write_text(json.dumps(valid_metrics))
     model_file.touch()

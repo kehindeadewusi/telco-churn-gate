@@ -23,7 +23,6 @@
 # validate why each persona leaves.
 
 # %%
-import joblib
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
@@ -31,7 +30,7 @@ from sklearn.preprocessing import StandardScaler
 
 from telco.core.cleaning import TARGET
 from telco.core.features import PROTECTION_SERVICES, STREAMING_SERVICES
-from telco.core.modeling import POS_LABEL, RANDOM_STATE
+from telco.core.modeling import POS_LABEL, RANDOM_STATE, load_model
 from telco.core.paths import (
     DEFAULT_MERGED_FILE,
     DEFAULT_MODEL_FILE,
@@ -58,7 +57,7 @@ df = pd.read_excel(DEFAULT_MERGED_FILE, keep_default_na=False, na_values=[""])
 status = pd.read_excel(paths["status"])[["Customer ID", "Churn Category"]]
 df = df.merge(status, on="Customer ID", how="left")
 
-pipeline = joblib.load(DEFAULT_MODEL_FILE)
+pipeline = load_model(DEFAULT_MODEL_FILE)
 X_all = df.drop(columns=[TARGET, "Churn Category"])
 pos_idx = list(pipeline.classes_).index(POS_LABEL)
 
