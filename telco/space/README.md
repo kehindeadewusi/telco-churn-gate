@@ -29,6 +29,15 @@ Run with a model from the Hugging Face Hub:
 MODEL_SOURCE=hf MODEL_REPO_ID=<owner>/<repo> uv run python telco/space/app.py
 ```
 
+## Predictions
+
+- **Single customer:** fill in the form.
+- **CSV upload:** one customer per row, then download the results with `Churn
+  Prediction` and `Churn Probability` columns added. All required feature columns
+  must be present and filled in; extra columns such as `Customer ID` are kept.
+  The tab offers a five-customer sample for download
+  ([sample_upload.csv](sample_upload.csv)).
+
 ## Deploy to a Space
 
 ```sh

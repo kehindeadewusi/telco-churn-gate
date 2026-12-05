@@ -9,7 +9,7 @@ from pathlib import Path
 from huggingface_hub import HfApi
 
 SPACE_DIR = Path(__file__).resolve().parents[1] / "space"
-SPACE_FILES = ["app.py", "requirements.txt", "README.md"]
+SPACE_FILES = ["app.py", "requirements.txt", "README.md", "sample_upload.csv"]
 
 
 def deploy_space(
