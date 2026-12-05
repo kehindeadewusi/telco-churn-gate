@@ -4,8 +4,7 @@
 
 # Data storage (Never commit large raw/processed datasets)
 data/*
-# Raw input files are needed by the CI pipeline (telco run_all)
-!data/Telco_customer_churn_*.xlsx
+# Raw inputs are fetched with `telco download`.
 *.csv
 # Sample input offered for download in the Gradio app
 !telco/space/sample_upload.csv

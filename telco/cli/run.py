@@ -5,6 +5,7 @@ import click
 import pandas as pd
 
 from telco.core.cleaning import TARGET
+from telco.core.dataset import download_dataset
 from telco.core.modeling import shortlist_models, split_data, train_model
 from telco.core.orchestration import merge, read_file
 from telco.core.paths import DEFAULT_DATA_DIR, get_data_paths
@@ -119,6 +120,15 @@ def deploy(
     click.echo("Done.")
 
 
+def download(
+    repo_id: str,
+    data_dir: Path | str | None = None,
+    token: str | None = None,
+):
+    """Download the raw source files from a Hugging Face dataset repo."""
+    download_dataset(repo_id=repo_id, data_dir=data_dir, token=token)
+
+
 def run_all(data_dir: Path | str | None = None, tune: bool = True):
     """Run the full pipeline in order: orchestrate, then model."""
     orchestrate(data_dir=data_dir)
@@ -183,6 +193,14 @@ def publish_cmd(ctx: click.Context, private: bool, repo_id: str, token: str | No
 @click.option('--token', help='Hugging Face token (prefer the HF_TOKEN env variable; flags end up in shell history).')
 def deploy_cmd(private: bool, repo_id: str, model_repo_id: str, model_revision: str, token: str | None = None):
     deploy(repo_id=repo_id, model_repo_id=model_repo_id, model_revision=model_revision, private=private, token=token)
+
+
+@main.command("download", help=download.__doc__)
+@click.option('--repo-id', required=True, help='Dataset repo id e.g. edsb26_g3/telco-dataset.')
+@click.option('--token', help='Hugging Face token (prefer the HF_TOKEN env variable; flags end up in shell history).')
+@click.pass_context
+def download_cmd(ctx: click.Context, repo_id: str, token: str | None = None):
+    download(data_dir=ctx.obj["data_dir"], repo_id=repo_id, token=token)
 
 
 @main.command("run_all", help=run_all.__doc__)

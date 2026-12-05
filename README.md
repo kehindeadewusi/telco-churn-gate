@@ -92,13 +92,22 @@ Usage: telco [OPTIONS] COMMAND [ARGS]...
   Telco churn pipeline.
 
 Options:
-  --help  Show this message and exit.
+  --data-dir PATH  Path to the directory containing the raw Telco Excel files.
+  --help           Show this message and exit.
 
 Commands:
   deploy       Deploy the Gradio app to a Hugging Face Space.
-  model        Make a model from the file generated in the orchestration...
+  download     Download the raw source files from a Hugging Face dataset...
+  model        Train the churn model from the merged dataset and report...
   orchestrate  Read the raw source files, merge them and write the merged...
+  publish      Publish the previously trained model to the Hugging Face Hub.
   run_all      Run the full pipeline in order: orchestrate, then model.
+  shortlist    Benchmark candidate models via 5-fold Stratified CV on the...
+```
+
+The raw Excel files are not stored in this repo. Download them into `data/` first (set HF_TOKEN if the dataset is private):
+```sh
+telco download --repo-id <dataset-repo-id>
 ```
 
 To deploy the Gradio app to a Hugging Face Space (needs HF_TOKEN):
@@ -110,8 +119,6 @@ To run the full pipeline for example i.e. merge the files (orchestrate) and gene
 ```sh
 telco run_all
 ```
-
-> TODO: Pass in the path to the Telco files so that they are not hardcoded in the repo.
 
 ## Quality Assurance and CI/CD
 
@@ -167,4 +174,4 @@ These results measure targeting efficiency, not actual customer retention or cam
 
 GitHub Actions validates data, preprocessing, model inference, statistical performance and artifact integrity before deployment.
 
-Quality reports are preserved as workflow artifacts. Deployment to Hugging Face is restricted to successful runs on the main branch.
+Quality reports are preserved as workflow artifacts. Deployment to Hugging Face is restricted to successful runs on the main branch, triggered by a push or manually from the Actions tab. 
