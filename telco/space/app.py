@@ -1,9 +1,9 @@
 """Gradio app serving the Telco churn model.
 
-``MODEL_SOURCE`` selects where the model comes from:
+MODEL_SOURCE selects where the model comes from:
 
-- ``local`` (default): the file written by ``telco model``.
-- ``hf``: downloaded from the Hugging Face Hub repo named by ``MODEL_REPO_ID``.
+- local (default): the file written by ``telco model``.
+- hf: downloaded from the Hugging Face Hub repo named by ``MODEL_REPO_ID``.
 """
 
 import os
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import gradio as gr
 import pandas as pd
-from huggingface_hub import hf_hub_download
 import spaces
+from huggingface_hub import hf_hub_download
 
 from telco.core.cleaning import (
     BOOLEANS,
@@ -27,7 +27,7 @@ from telco.core.paths import DEFAULT_MODEL_FILE
 MODEL_SOURCE = os.getenv("MODEL_SOURCE", "local").lower()
 MODEL_REPO_ID = os.getenv("MODEL_REPO_ID")
 MODEL_FILENAME = os.getenv("MODEL_FILENAME", DEFAULT_MODEL_FILE.name)
-MODEL_REVISION = os.getenv("MODEL_REVISION", "main")  # Pin a tag/SHA for production
+MODEL_REVISION = os.getenv("MODEL_REVISION", "main")  # Or a commit tag/SHA for production
 HF_TOKEN = os.getenv("HF_TOKEN")  # Required only if the model repo is private
 
 CHOICES = {
@@ -72,7 +72,7 @@ DEFAULTS = {
 
 
 def resolve_model_path() -> Path:
-    """Return the local path of the model selected by ``MODEL_SOURCE``."""
+    """Return the local path of the model selected by `MODEL_SOURCE`."""
     if MODEL_SOURCE == "local":
         if not DEFAULT_MODEL_FILE.is_file():
             raise FileNotFoundError(
@@ -98,7 +98,8 @@ model = load_model(resolve_model_path())
 CLASSES = [str(c) for c in model.classes_]
 
 
-@spaces.GPU(duration=60)
+# ZeroGPU Spaces refuse to start without this.
+@spaces.GPU
 def predict(*feature_values) -> tuple[str, dict[str, float]]:
     """Predict churn for one customer, given values in ``REQUIRED_FEATURES`` order."""
     row = pd.DataFrame([feature_values], columns=REQUIRED_FEATURES)

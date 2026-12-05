@@ -509,7 +509,6 @@ dependencies = [
     { name = "plotly" },
     { name = "scikit-learn" },
     { name = "skops" },
-    { name = "spaces" },
 ]
 
 [package.dev-dependencies]
@@ -518,6 +517,7 @@ dev = [
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "spaces" },
 ]
 
 [package.metadata]
@@ -533,7 +533,6 @@ requires-dist = [
     { name = "plotly", specifier = ">=7.2.0" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "skops", specifier = ">=0.16.0" },
-    { name = "spaces", specifier = ">=0.53.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -542,6 +541,7 @@ dev = [
     { name = "pre-commit", specifier = ">=4.0.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.3" },
+    { name = "spaces", specifier = ">=0.52.1" },
 ]
 
 [[package]]
