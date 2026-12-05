@@ -10,64 +10,8 @@ code .
 
 ## How to work in this repo
 
-Everything lives in plain `.py` files. Blocks separated by `# %%` markers run
-cell-by-cell in VS Code — click ▶ "Run Cell" next to a block, exactly like a
-Jupyter notebook. Run full scripts from the terminal with:
-
-```bash
-uv run python telco/scripts/orchestration.py # creates an intermediate file, see data/out
-uv run python telco/scripts/modeling.py # creates a model, see data/out
-uv run python telco/scripts/classify.py # a sample classification
-
-uv run python telco/scripts/eda.py # EDA, with fg-data-profiling
-```
-
-## What each file/folder is for (jargon-free)
-
-| Path | Role |
-|---|---|
-| `pyproject.toml` | The dependency recipe: which Python + which packages the project needs |
-| `uv.lock` | Frozen copy of the recipe → everyone gets identical versions. Changed deps? run `uv sync` or `uv add <pkg>` again |
-| `.venv/` | Where those packages actually got installed. Gitignored — never touch, never commit |
-| `telco/scripts/` | Exploratory analysis code — commit it |
-| `telco/core/` | Shared helpers (e.g. `utils.py`) |
-| `telco/cli/` | Command-line entry point (`uv run telco`) |
-| `notebooks/` | Your local scratch notebooks (`.ipynb`). Gitignored: the committed "notebook" is its `.py` twin in `telco/scripts/` |
-| `jupytext.toml` | Keeps the `notebooks/*.ipynb` ↔ `telco/scripts/*.py` twins pointed at each other |
-| `.pre-commit-config.yaml` | On every commit: auto-format code and sync twin notebooks |
-| `tests/` | Automated tests |
-| `data/`, `models/`, `reports/`, `figures/` | Gitignored outputs; big files never get committed |
-
-## Commit etiquette
-
-`git commit` triggers hooks automatically. If a hook fails, red output usually
-says exactly what to fix (a lint error, an unformatted file, ...). You can run
-all checks any time with:
-
-```sh
-uv run pre-commit run -a
-```
-
-If you want the `.ipynb` of all `.py` in `telco/scripts/`, just run:
-
-```sh
-uv run jupytext --sync telco/scripts/*.py
-```
-
-If you want to generate the notebook for only one `.py` file, run:
-
-```sh
-uv run jupytext --sync telco/scripts/<name>.py
-```
-
-Similarly, if you work in notebooks, you can make the `.py` equivalent. For example, classify.ipynb
-
-> The Pre-commit hook handles the sync automatically when setup.
-
-```sh
-uv run jupytext --sync notebooks/classify.ipynb
-```
-Will create the `telco/scripts/classify.py`
+Everything lives in plain `.py` files, however you can still prototype in Jupyter Notebooks by using Jupytext. 
+See the [Jupytext](#jupytext) section below.
 
 ## Workflow
 
@@ -105,7 +49,7 @@ Commands:
   shortlist    Benchmark candidate models via 5-fold Stratified CV on the...
 ```
 
-The raw Excel files are not stored in this repo. Download them into `data/` first (set HF_TOKEN if the dataset is private):
+The raw Excel files are not stored in this repo. Download them into `data/` first from a Hugging Face dataset repo (set HF_TOKEN if the dataset is private):
 ```sh
 telco download --repo-id <dataset-repo-id>
 ```
@@ -119,6 +63,61 @@ To run the full pipeline for example i.e. merge the files (orchestrate) and gene
 ```sh
 telco run_all
 ```
+
+## What each file/folder is for (jargon-free)
+
+| Path | Role |
+|---|---|
+| `pyproject.toml` | The dependency dependencies |
+| `uv.lock` | Frozen copy of the recipe → everyone gets identical versions. Change dependencies with `uv add <pkg>` or `uv remove <pkg>`, and commit this file |
+| `.python-version` | The Python version `uv` uses by default |
+| `.venv/` | Where those packages actually got installed. Gitignored — never touch, never commit |
+| `telco/core/` | The pipeline logic: dataset download, merging, cleaning, features, modeling, publishing, Space deployment, shared paths and helpers |
+| `telco/cli/` | Command-line entry point (`uv run telco`) |
+| `telco/scripts/` | Cell-style analysis scripts: EDA, orchestration, modeling, model selection, clustering and classification |
+| `telco/space/` | The Gradio app deployed to Hugging Face Spaces, with its own `requirements.txt`, `README.md` and a sample upload CSV |
+| `notebooks/` | Your local notebooks (`.ipynb`). Gitignored, apart from its `README.md`: the committed "notebook" is the `.py` twin in `telco/scripts/` |
+| `jupytext.toml` | Keeps the `notebooks/*.ipynb` ↔ `telco/scripts/*.py` twins pointed at each other |
+| `.pre-commit-config.yaml` | On every commit: tidy files, sync twin notebooks, lint and format code |
+| `tests/` | Automated tests, plus the model quality gate (`check_quality.py`) and business evaluation (`business_quality.py`) |
+| `.github/workflows/` | CI/CD: trains and validates the model, then publishes the model and Space from `main` |
+| `REPORT.md` | Project report |
+| `TODO.md` | Planned work and progress |
+| `data/` | Raw Excel files fetched by `telco download`. Gitignored |
+| `data/out/` | Pipeline outputs: merged dataset, trained model, metrics and quality reports. Gitignored |
+| `reports/` | Created by `telco/scripts/model_selection.py` for experiment results and HTML reports. Gitignored |
+
+## Commit etiquette
+
+`git commit` triggers hooks automatically. If a hook fails, red output usually
+says exactly what to fix (a lint error, an unformatted file, ...). You can run
+all checks any time with:
+
+```sh
+uv run pre-commit run -a
+```
+
+## Jupytext
+If you want the `.ipynb` of all `.py` in `telco/scripts/`, just run:
+
+```sh
+uv run jupytext --sync telco/scripts/*.py
+```
+
+If you want to generate the notebook for only one `.py` file, run:
+
+```sh
+uv run jupytext --sync telco/scripts/<name>.py
+```
+
+Similarly, if you work in notebooks, you can make the `.py` equivalent. For example, classify.ipynb
+
+> The Pre-commit hook handles the sync automatically when setup.
+
+```sh
+uv run jupytext --sync notebooks/classify.ipynb
+```
+Will create the `telco/scripts/classify.py`
 
 ## Quality Assurance and CI/CD
 
