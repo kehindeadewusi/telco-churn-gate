@@ -9,6 +9,8 @@ on:
     branches:
       - main
 
+  workflow_dispatch: # Support to trigger retraining manually from the GitHub Actions tab
+
 jobs:
   deploy-to-hf:
     runs-on: ubuntu-latest
@@ -30,6 +32,12 @@ jobs:
       # Install locked dependencies for reproducibility.
       - name: Install project dependencies
         run: uv sync --locked --python 3.11
+
+      # Download the dataset from the Hugging Face Hub.
+      - name: Download dataset from Hugging Face Hub
+        env:
+          HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
+        run: uv run --no-sync telco download --repo-id kehindeadewusi/telco-churn
 
       # Prepare and validate the dataset before model training.
       - name: Data orchestration
@@ -76,9 +84,9 @@ jobs:
             data/out/business_quality.csv
             data/out/release.sha256
 
-      # Deploy only after successful validation on main.
+      # Release only after successful validation on main (push or manual run).
       - name: Publish model to Hugging Face Model Repo
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
         run: |
@@ -90,7 +98,7 @@ jobs:
 
       # Runs after publishing, so the Space starts against the new model.
       - name: Deploy Gradio app to Hugging Face Space
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           HF_TOKEN: ${{ secrets.HF_TELCO_TOKEN }}
           # Optional read token, stored in the Space; only for a private model repo.
