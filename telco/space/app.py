@@ -7,6 +7,7 @@ MODEL_SOURCE selects where the model comes from:
 """
 
 import os
+import tempfile
 from pathlib import Path
 
 import gradio as gr
@@ -21,14 +22,19 @@ from telco.core.cleaning import (
     REQUIRED_FEATURES,
     validate_input,
 )
-from telco.core.modeling import load_model
+from telco.core.modeling import POS_LABEL, load_model
 from telco.core.paths import DEFAULT_MODEL_FILE
 
 MODEL_SOURCE = os.getenv("MODEL_SOURCE", "local").lower()
 MODEL_REPO_ID = os.getenv("MODEL_REPO_ID")
 MODEL_FILENAME = os.getenv("MODEL_FILENAME", DEFAULT_MODEL_FILE.name)
-MODEL_REVISION = os.getenv("MODEL_REVISION", "main")  # Or a commit tag/SHA for production
+MODEL_REVISION = os.getenv(
+    "MODEL_REVISION", "main"
+)  # Or a commit tag/SHA for production
 HF_TOKEN = os.getenv("HF_TOKEN")  # Required only if the model repo is private
+
+# Offered for download on the CSV tab.
+SAMPLE_CSV = Path(__file__).with_name("sample_upload.csv")
 
 CHOICES = {
     "Gender": ["Female", "Male"],
@@ -113,6 +119,59 @@ def predict(*feature_values) -> tuple[str, dict[str, float]]:
     }
 
 
+def read_customers(path: str) -> pd.DataFrame:
+    """Read an uploaded CSV and check every required value is usable by the model."""
+    try:
+        # Keep the literal "None" used by Offer and Internet Type, as training does.
+        df = pd.read_csv(
+            path, keep_default_na=False, na_values=[""], encoding="utf-8-sig"
+        )
+        validate_input(df)
+    except (ValueError, pd.errors.ParserError) as error:
+        raise gr.Error(f"Could not use this CSV: {error}") from error
+    if df.empty:
+        raise gr.Error("The CSV has no data rows.")
+
+    problems = []
+    for name in REQUIRED_FEATURES:
+        if name in NUMERICALS:
+            numbers = pd.to_numeric(df[name], errors="coerce")
+            invalid = numbers.isna()
+            df[name] = numbers
+            expected = "a number"
+        else:
+            invalid = ~df[name].isin(CHOICES[name])
+            expected = f"one of {', '.join(CHOICES[name])}"
+        if invalid.any():
+            rows = ", ".join(str(i + 1) for i in invalid.to_numpy().nonzero()[0][:5])
+            problems.append(f"{name} must be {expected} (data rows {rows})")
+    if problems:
+        raise gr.Error("Invalid values: " + "; ".join(problems[:5]))
+    return df
+
+
+def predict_csv(path: str | None) -> tuple[pd.DataFrame, str]:
+    """Score every customer in a CSV; return the results and a downloadable copy."""
+    if not path:
+        raise gr.Error("Upload a CSV file first.")
+    df = read_customers(path)
+    features = df[REQUIRED_FEATURES]
+    results = df.copy()
+    results.insert(
+        0,
+        "Churn Probability",
+        model.predict_proba(features)[:, CLASSES.index(POS_LABEL)].round(4),
+    )
+    results.insert(0, "Churn Prediction", model.predict(features))
+    if "Customer ID" in results:
+        results.insert(0, "Customer ID", results.pop("Customer ID"))
+
+    # directory-per-request, avoids concurrency issues.
+    output = Path(tempfile.mkdtemp()) / "churn_predictions.csv"
+    results.to_csv(output, index=False)
+    return results, str(output)
+
+
 def build_input(name: str):
     if name in NUMERICALS:
         return gr.Number(label=name, value=DEFAULTS[name])
@@ -128,16 +187,36 @@ if MODEL_SOURCE == "hf":
 else:
     description = f"Serving the locally trained `{DEFAULT_MODEL_FILE.name}`."
 
-demo = gr.Interface(
+form_tab = gr.Interface(
     fn=predict,
     inputs=[build_input(name) for name in REQUIRED_FEATURES],
     outputs=[
         gr.Textbox(label="Churn Prediction"),
         gr.Label(label="Class Probabilities"),
     ],
-    title="Telco Churn Classifier",
     description=description,
     flagging_mode="never",
+)
+
+csv_tab = gr.Interface(
+    fn=predict_csv,
+    inputs=gr.File(label="Customer CSV", file_types=[".csv"], type="filepath"),
+    outputs=[
+        gr.Dataframe(label="Predictions", interactive=False),
+        gr.File(label="Download predictions"),
+    ],
+    description=f"{description} Upload a CSV file using the attached sample.",
+    flagging_mode="never",
+)
+
+with gr.Blocks() as csv_page:
+    gr.DownloadButton("Download sample CSV (5 customers)", value=str(SAMPLE_CSV))
+    csv_tab.render()
+
+demo = gr.TabbedInterface(
+    [form_tab, csv_page],
+    ["Single customer", "CSV upload"],
+    title="Telco Churn Classifier",
 )
 
 if __name__ == "__main__":
