@@ -17,7 +17,6 @@ dependencies = [
     "plotly>=7.2.0",
     "scikit-learn>=1.9.1",
     "skops>=0.16.0",
-    "spaces>=0.53.0",
 ]
 
 [build-system]
@@ -37,6 +36,7 @@ dev = [
     "pre-commit>=4.0.0",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
+    "spaces>=0.52.1",
 ]
 
 [project.scripts]
