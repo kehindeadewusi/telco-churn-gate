@@ -31,7 +31,7 @@
 - [x] Gradio app
 
 ## Phase 7: Presentation
-- [x] 
+- [x]  
 
 # Project Outline
 
