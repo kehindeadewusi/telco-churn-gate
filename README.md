@@ -173,4 +173,8 @@ These results measure targeting efficiency, not actual customer retention or cam
 
 GitHub Actions validates data, preprocessing, model inference, statistical performance and artifact integrity before deployment.
 
-Quality reports are preserved as workflow artifacts. Deployment to Hugging Face is restricted to successful runs on the main branch, triggered by a push or manually from the Actions tab. 
+Quality reports are preserved as workflow artifacts. Deployment to Hugging Face is restricted to successful runs on the main branch, triggered by a push or manually from the Actions tab.
+
+## Presentation
+
+Executive presentation (14 main slides + 15 annex slides, IBCS format) covering the business problem, EDA, model results, retention personas, hybrid campaign, and pilot plan, with live links to this repo and the Gradio demo (`https://tinyurl.com/telco-edsb26-g3`).
