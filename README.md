@@ -59,12 +59,12 @@ To deploy the Gradio app to a Hugging Face Space (needs HF_TOKEN):
 telco deploy --repo-id <space-id> --model-repo-id <model-repo-id>
 ```
 
-To run the full pipeline for example i.e. merge the files (orchestrate) and generate a model (model) at the same time:
+To run the full pipeline for example i.e. merge the files (orchestrate) and generate a model at the same time:
 ```sh
 telco run_all
 ```
 
-## What each file/folder is for (jargon-free)
+## Each file/folder
 
 | Path | Role |
 |---|---|
