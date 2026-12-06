@@ -31,7 +31,9 @@
 - [x] Gradio app
 
 ## Phase 7: Presentation
-- [x]  
+- [x] Finalize executive report (`REPORT.md`)
+- [x] Build business-oriented IBCS presentation (14 main slides + 15 technical annex slides)
+- [x] Export final deck with readable charts, internal navigation, and live Gradio demo link
 
 # Project Outline
 
