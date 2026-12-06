@@ -1,19 +1,19 @@
 # Planned work
 
 ## Phase 1: Project Setup & Tooling
-- [x] add a pre-commit hook for Jupytext, to keep .py and .ipynb modules in sync (`.pre-commit-config.yaml`)
-- [x] add reformatting with black, isort — via ruff (`ruff` + `ruff-format` hooks, isort rules in `pyproject.toml`)
-- [x] configure notebooks and .py modules to different folders (`jupytext.toml`: `.ipynb` in `notebooks/`, `.py` mirrors and cell scripts in `telco/scripts/`)
+- [x] Add a pre-commit hook for Jupytext, to keep .py and .ipynb modules in sync (`.pre-commit-config.yaml`)
+- [x] Add reformatting with black, isort — via ruff (`ruff` + `ruff-format` hooks, isort rules in `pyproject.toml`)
+- [x] Configure notebooks and .py modules to different folders (`jupytext.toml`: `.ipynb` in `notebooks/`, `.py` mirrors and cell scripts in `telco/scripts/`)
 
 ## Phase 2: First Cut — End-to-End Baseline
-- [x] training data orchestration: join the data for telco
-- [x] run fg-data-profiling for exploratory data analysis
-- [x] scaffold a first classification model: good for getting the CICD going
+- [x] Training data orchestration: join the data for telco
+- [x] Run fg-data-profiling for exploratory data analysis
+- [x] Scaffold a first classification model: good for getting the CICD going
 
 ## Phase 3: EDA Deep-Dive & Data Cleaning
-- [x] Data Cleaning - Alice
-- [x] EDA: [Pedro]
-- [x] Add Features we are dropping to cleaning Preprocessor
+- [x] Data cleaning
+- [x] EDA
+- [x] Add Features to cleaning preprocessor
 
 ## Phase 4: Model
 - [x] Data Preprocessing & Cleaning (`telco/core/cleaning.py`, `telco/core/paths.py`, train-only `telco/scripts/eda.py`)
@@ -27,14 +27,11 @@
 - [x] include tests in CICD pipeline; a gate model passes before deployment
 
 ## Phase 6: Deployment & Presentation
-- [ ] CICD to Hugging Face: [Keni] (verify workflow with `HF_TELCO_TOKEN` & Space sync)
-- [ ] add a gradio app (using `telco.core.cleaning.REQUIRED_FEATURES` & `validate_input`)
+- [x] CICD to Hugging Face: verification on workflow with `HF_TELCO_TOKEN` & Space sync
+- [x] Gradio app
 
-## Phase 7: Report
-- [ ] start report (on Canva): [Alice]
-- [ ] first report outline: [Open]
-- [ ] contribute to report: [Everyone]
-
+## Phase 7: Presentation
+- [x] 
 
 # Project Outline
 
